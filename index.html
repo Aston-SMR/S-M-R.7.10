@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SMR Grand Strategy</title>
+<style>
+:root{
+  --bg:#05060a;--card:#141826;--card2:#0c0f18;--muted:#98a0b2;
+  --accent:#00ff99;--blue:#3b82ff;--red:#ff4d4d;--gray:#6b7280;
+}
+html,body{margin:0;background:linear-gradient(180deg,#05060a,#0b0f14);color:#fff;font-family:"Noto Sans TC",system-ui;}
+.wrap{max-width:900px;margin:auto;padding:12px 14px 320px}
+.title{text-align:center;font-size:20px;font-weight:800;margin:12px 0}
+
+.card{background:linear-gradient(180deg,var(--card),var(--card2));
+border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.side{flex:1;min-width:240px}
+.label{font-weight:800;color:#cfe3ff;margin-bottom:6px}
+
+.slots{display:flex;gap:10px;justify-content:center}
+.slot{width:70px;height:90px;border-radius:12px;background:#0e1520;
+display:flex;align-items:center;justify-content:center;font-size:22px;
+border:2px solid transparent;cursor:pointer}
+.slot.selected{border-color:#00ff99}
+.slot.empty{color:#777}
+
+.raw{text-align:center;font-size:13px;color:var(--muted);margin-top:6px}
+
+.clearBtn{background:#333;color:white;padding:10px 14px;border-radius:12px;border:none}
+
+.smrBox{background:#0b1118;border-radius:12px;padding:12px}
+
+.resultRow{display:flex;gap:14px;margin-top:12px}
+.resultRow button{
+  flex:1;
+  padding:18px;
+  font-size:20px;
+  border-radius:16px;
+  font-weight:800;
+}
+.btnBlue{background:var(--blue);color:white}
+.btnRed{background:var(--red);color:white}
+.btnGray{background:var(--gray);color:white}
+
+.history{max-height:260px;overflow-y:auto;margin-top:8px}
+.histItem{background:#0b1118;border-radius:12px;padding:12px;margin-bottom:10px;font-size:13px}
+
+.ok{color:#00ff99;font-weight:800}
+.bad{color:#ff4d4d;font-weight:800}
+.mid{color:#aaa;font-weight:800}
+
+.kbdWrap{position:fixed;left:0;right:0;bottom:0;background:#05080f;padding:12px}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.key{background:#131824;padding:14px;border-radius:12px;text-align:center;font-size:18px}
+.key.red{background:#ff4d4d;font-weight:800}
+
+@media(max-width:640px){
+  .slot{width:58px;height:76px}
+  .keys{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<div class="title">SMR Grand Strategy</div>
+
+<div class="card">
+<div class="row">
+<div class="side">
+<div class="label">閒 PLAYER</div>
+<div class="slots">
+<div id="P1" class="slot empty" onclick="selectSlot(0)"></div>
+<div id="P2" class="slot empty" onclick="selectSlot(1)"></div>
+<div id="P3" class="slot empty" onclick="selectSlot(4)"></div>
+</div>
+<div class="raw">原始點數：<span id="pRaw">0</span></div>
+</div>
+
+<div class="side">
+<div class="label">莊 BANKER</div>
+<div class="slots">
+<div id="B1" class="slot empty" onclick="selectSlot(2)"></div>
+<div id="B2" class="slot empty" onclick="selectSlot(3)"></div>
+<div id="B3" class="slot empty" onclick="selectSlot(5)"></div>
+</div>
+<div class="raw">原始點數：<span id="bRaw">0</span></div>
+</div>
+</div>
+
+<div style="text-align:center;margin-top:10px">
+<button class="clearBtn" onclick="clearRound()">清除本局</button>
+</div>
+</div>
+
+<div class="card smrBox">
+<div id="Sbox">S：0 分 → 莊</div>
+<div id="Mbox">M：公牌0 張 ｜ 點差0 → 莊</div>
+<div id="Rbox">R：尾數0 ｜ 翻邊：否 → 莊</div>
+
+<div class="resultRow">
+<button class="btnBlue" onclick="submitResult('閒')">開閒</button>
+<button class="btnRed" onclick="submitResult('莊')">開莊</button>
+<button class="btnGray" onclick="submitResult('和')">和</button>
+</div>
+</div>
+
+<div class="card">
+<div style="display:flex;justify-content:space-between">
+<b>歷史紀錄</b>
+<button class="clearBtn" onclick="clearHistory()">清除歷史</button>
+</div>
+<div id="history" class="history"></div>
+</div>
+</div>
+
+<div class="kbdWrap">
+<div class="keys">
+<div class="key" onclick="pressKey('A')">A</div>
+<div class="key" onclick="pressKey('2')">2</div>
+<div class="key" onclick="pressKey('3')">3</div>
+<div class="key" onclick="pressKey('4')">4</div>
+<div class="key" onclick="pressKey('5')">5</div>
+<div class="key" onclick="pressKey('6')">6</div>
+<div class="key" onclick="pressKey('7')">7</div>
+<div class="key" onclick="pressKey('8')">8</div>
+<div class="key" onclick="pressKey('9')">9</div>
+<div class="key" onclick="pressKey('10')">10</div>
+<div class="key" onclick="pressKey('J')">J</div>
+<div class="key" onclick="pressKey('Q')">Q</div>
+<div class="key" onclick="pressKey('K')">K</div>
+<div class="key red" onclick="pressKey('X')">不補</div>
+</div>
+</div>
+
+<script>
+const order=["P1","P2","B1","B2","P3","B3"];
+let slots={P1:"",P2:"",P3:"",B1:"",B2:"",B3:""};
+let selected=0;
+let history=JSON.parse(localStorage.getItem("smr_history")||"[]");
+
+function rawVal(c){
+ if(!c||c==="X")return 0;
+ if(c==="A")return 1;
+ if(["10","J","Q","K"].includes(c))return 0;
+ return Number(c);
+}
+function isPub(c){return ["10","J","Q","K"].includes(c);}
+
+function selectSlot(i){selected=i;renderSlots();}
+function pressKey(k){
+ if(k==="X"){
+   slots[order[selected]]="";
+   if(selected<5)selected++; // ✅ 不補會跳下一格
+ }else{
+   slots[order[selected]]=k;
+   if(selected<5)selected++;
+ }
+ renderSlots();
+}
+
+function clearRound(){
+ slots={P1:"",P2:"",P3:"",B1:"",B2:"",B3:""};
+ selected=0;renderSlots();
+}
+
+function calcSMR(){
+ let all=order.map(id=>slots[id]);
+ let pRaw=rawVal(slots.P1)+rawVal(slots.P2)+rawVal(slots.P3);
+ let bRaw=rawVal(slots.B1)+rawVal(slots.B2)+rawVal(slots.B3);
+
+ document.getElementById("pRaw").innerText=pRaw;
+ document.getElementById("bRaw").innerText=bRaw;
+
+ let tail=(pRaw%10)+(bRaw%10);
+ let R=(tail<=9)?"閒":"莊";
+
+ document.getElementById("Rbox").innerText=`R：尾數${tail} → ${R}`;
+ window.last={R};
+}
+
+function submitResult(res){
+ calcSMR();
+ let R_pred=window.last.R;
+
+ history.unshift({
+   res,
+   R_pred,
+   R_ok:(res==="和")?null:(R_pred===res)
+ });
+
+ localStorage.setItem("smr_history",JSON.stringify(history));
+ clearRound();
+ renderHistory();
+}
+
+function renderHistory(){
+ let box=document.getElementById("history");
+ box.innerHTML="";
+ history.forEach((h,i)=>{
+   let mark=h.R_ok===null?"-":(h.R_ok?"<span class='ok'>準</span>":"<span class='bad'>失敗</span>");
+   box.innerHTML+=`
+   <div class="histItem">
+   #${history.length-i} 結果:${h.res}<br>
+   R預測:${h.R_pred} → ${mark}
+   </div>`;
+ });
+}
+
+function clearHistory(){
+ history=[];localStorage.removeItem("smr_history");renderHistory();
+}
+
+function renderSlots(){
+ order.forEach((id,i)=>{
+   let el=document.getElementById(id);
+   el.innerText=slots[id]||"+";
+   el.classList.toggle("selected",i===selected);
+   el.classList.toggle("empty",!slots[id]);
+ });
+ calcSMR();
+}
+
+renderSlots();renderHistory();
+</script>
+</body>
+</html>
